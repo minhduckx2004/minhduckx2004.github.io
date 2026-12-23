@@ -33,121 +33,128 @@ function hienMach(x, y, tua, dong) {
 const anMach = () => { mach.hidden = true; };
 addEventListener("scroll", anMach, { passive: true });
 
-/* ---------- Mô phỏng đầu trang ---------- */
+/* ---------- Đầu trang: diễn lại sự cố của Sentinel (mốc giây lấy từ lượt demo1126) ---------- */
 const D = window.MO_PHONG;
-const [THAN, HOA_CA, BANG_LANG, NGHE] = ["#24104A", "#D3C0F6", "#A77FEA", "#F0B23E"];
+const [HOA_CA, BANG_LANG, NGHE] = ["#D3C0F6", "#A77FEA", "#F0B23E"];
 (() => {
-  const canh = $("#canh"), g = canh.getContext("2d"), lech = $("#lech"), tuSua = $("#tu-sua"), dung = $("#dung");
-  const it = matchMedia("(prefers-reduced-motion: reduce)");
-  let chay = !it.matches, thay = true, t = 0, truoc = 0, rong = 0, cao = 0, doc = false, goc = 0;
+  // tên sự cố, kết luận, giây báo động, giây có tin nhắn, chi phí, dịch vụ hỏng (0 Gateway, 1 Payment, 2 Dependency), tỉ lệ lỗi khi vẽ
+  const SU_CO = [
+    ["Dependency trả lỗi 503", "Dependency trả về lỗi", 24, 98, .0112, 2, 1],
+    ["Dependency trả lời chậm", "Dependency phản hồi chậm", 24, 97, .0093, 2, 1],
+    ["Dependency chết hẳn", "không kết nối được Dependency", 23, 99, .0094, 2, 1],
+    ["Payment chết hẳn", "không kết nối được Payment", 23, 99, .0092, 1, 1],
+    ["Payment bị treo", "Payment bị treo", 28, 107, .0100, 1, 1],
+    ["Dữ liệu trả về sai định dạng", "Dependency trả dữ liệu hỏng", 25, 105, .0102, 2, 1],
+    ["Lỗi lúc có lúc không", "Dependency trả về lỗi", 36, 115, .0094, 2, .5],
+    ["Payment hết bộ nhớ", "Payment hết bộ nhớ", 25, 108, .0099, 1, 1],
+    ["Payment cạn kết nối cơ sở dữ liệu", "Payment cạn kết nối cơ sở dữ liệu", 32, 110, .0095, 1, 1],
+    ["Bản triển khai mới bị lỗi", "bản triển khai lỗi ở Gateway", 21, 97, .0096, 0, 1],
+  ];
+  const NHANH = 8, CHAY = 520; // tốc độ diễn lại; điểm ảnh mỗi giây của một yêu cầu
+  const canh = $("#canh"), chon = $("#kich-ban"), nut = $("#gay"), hop = $("#duong"), ket = $("#ket");
+  const tinh = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  SU_CO.forEach(([ten], i) => chon.append(new Option(ten, i)));
+  let t = -1, W = 0, H = 0, O = [], P = [], cham = [], hinh, kim, cho = 0, dem = 0, thay = true, chamTay = false, tu = "";
+  const ten3 = ["Gateway", "Payment", "Dependency"], doi = ["Cảnh báo SLO", "Agent điều tra", "Người trực"];
 
-  D.yaws.forEach((y) => $("#vach").append(the("span", "", so(y, y % 1 ? (y * 10 % 1 ? 2 : 1) : 0))));
-
-  const kieu = () => (tuSua.getAttribute("aria-pressed") === "true" ? "self_calibrated" : "fusion");
-  const saiSo = () => D.rmse[kieu()][+lech.value];
-  const hai = () => saiSo() > D.rmse.lidar[0];
-
-  function doi() {
-    const i = +lech.value, y = D.yaws[i], s = saiSo(), l = D.rmse.lidar[0], ket = $("#ket");
-    const goi = so(y, y % 1 ? (y * 10 % 1 ? 2 : 1) : 0) + "°";
-    $("#lech-so").textContent = goi;
-    lech.setAttribute("aria-valuetext", goi);
-    ket.className = "ket" + (hai() ? " xau" : "");
-    const b = the("b", "", `Sai số ${so(s)} m.`);
-    const loi = kieu() === "self_calibrated"
-      ? (y === 0 ? " Camera chuẩn, hệ thống tự xác nhận rồi dùng." : " Hệ thống tự nhận ra góc lệch và sửa lại.")
-      : hai() ? ` Tệ hơn khi bỏ hẳn camera, chỉ dùng LiDAR (${so(l)} m).`
-      : ` Ghép thêm camera đang có lợi, vì riêng LiDAR sai ${so(l)} m.`;
-    ket.replaceChildren(b, loi);
-    if (!chay) khung();
+  function dungCanh() {
+    W = canh.clientWidth; const hep = W < 640;
+    H = hep ? 300 : 330;
+    const le = hep ? 12 : Math.max(20, (W - 1216) / 2), n = 4, khe = hep ? 9 : Math.min(110, W * .07), w = (W - 2 * le - khe * (n - 1)) / n, h = hep ? 46 : 62, y1 = hep ? 74 : 86, y2 = hep ? 216 : 238;
+    const co = hep ? 11 : 17;
+    hinh = ve("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    O = ["Khách", ...ten3].map((_, i) => ({ x: le + i * (w + khe), y: y1 - h / 2, w, h, cx: le + i * (w + khe) + w / 2, cy: y1 }));
+    const w2 = hep ? (W - 2 * le - 2 * khe) / 3 : w * 1.15, k2 = (W - 2 * le - 3 * w2) / 2;
+    P = doi.map((_, i) => ({ x: le + i * (w2 + k2), y: y2 - h / 2, w: w2, h, cx: le + i * (w2 + k2) + w2 / 2, cy: y2 }));
+    for (const [ds, y] of [[O, y1], [P, y2]]) for (let i = 1; i < ds.length; i++)
+      hinh.append(ve("path", { class: "day" + (ds === P ? " tin" : ""), d: `M${ds[i - 1].x + ds[i - 1].w} ${y}H${ds[i].x}`, "data-i": i }));
+    const g = ve("g", { class: "yeu-cau" });
+    cham = Array.from({ length: hep ? 10 : 18 }, () => { const c = ve("circle", { r: hep ? 3.5 : 5 }); g.append(c); return { c, s: -1 }; });
+    hinh.append(g);
+    [["Khách", ...ten3], doi].forEach((ds, a) => ds.forEach((chu, i) => {
+      const o = (a ? P : O)[i];
+      o.r = ve("rect", { class: "o", x: o.x, y: o.y, width: o.w, height: o.h, rx: hep ? 9 : 14 });
+      hinh.append(o.r, ve("text", { x: o.cx, y: o.cy + co * .36, "text-anchor": "middle", "font-size": co }, chu));
+    }));
+    kim = ve("g", { class: "kinh" }); const r = hep ? 9 : 13;
+    kim.append(ve("circle", { r }), ve("path", { d: `M${r * .72} ${r * .72}l${r * .8} ${r * .8}` }));
+    hinh.append(kim);
+    canh.style.height = H + "px"; canh.replaceChildren(hinh);
+    dem = 0; cham.forEach((c) => { c.s = -1; c.c.setAttribute("visibility", "hidden"); });
+    ap();
   }
 
-  function co() {
-    const r = canh.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
-    rong = r.width; cao = r.height; doc = rong < 672;
-    canh.width = rong * k; canh.height = cao * k;
-    g.setTransform(k, 0, 0, k, 0, 0);
-    khung();
+  // dải thời gian đúng tỉ lệ
+  let dau;
+  function dungDai() {
+    const [, , bao, tin] = SU_CO[+chon.value], w = Math.max(280, hop.clientWidth), hep = w < 560, X = (s) => 8 + s / 120 * (w - 16), y = 50;
+    const s = ve("svg", { viewBox: `0 0 ${w} 96`, width: w, height: 96 });
+    s.append(ve("rect", { x: X(0), y: y - 6, width: X(bao) - X(0) - 1, height: 12, rx: 4, fill: NGHE }), ve("rect", { x: X(bao) + 1, y: y - 6, width: X(tin) - X(bao) - 2, height: 12, rx: 4, fill: BANG_LANG }));
+    for (const g of hep ? [0, 60, 120] : [0, 30, 60, 90, 120]) s.append(ve("text", { x: X(g), y: y + 32, class: "nhat", "text-anchor": g ? (g === 120 ? "end" : "middle") : "start" }, g + " giây"));
+    s.append(ve("text", { x: X(0), y: y - 22 }, `Chưa ai biết ${bao} s`));
+    s.append(ve("text", hep ? { x: X(tin), y: y - 22, "text-anchor": "end" } : { x: Math.max(X(bao) + 4, 150), y: y - 22 }, `Agent điều tra ${tin - bao} s`));
+    dau = ve("circle", { cy: y, r: 9, fill: "#fff" }); dau.X = X; s.append(dau);
+    hop.replaceChildren(s); hop.setAttribute("aria-label", `Báo động sau ${bao} giây, tin nhắn tới người trực sau ${tin} giây`);
+    datDau();
+  }
+  const datDau = () => { if (dau) dau.setAttribute("cx", dau.X(t < 0 ? 0 : Math.min(t, SU_CO[+chon.value][3]))); };
+
+  function ap() { // tô trạng thái theo mốc giây
+    const [, kl, bao, tin, usd, goc] = SU_CO[+chon.value], hong = t >= 0, da = t >= bao, xong = t >= tin;
+    O.forEach((o, i) => o.r.setAttribute("class", "o" + (hong && i - 1 === goc ? " goc" : hong && i > 0 && i - 1 < goc ? " lay" : "")));
+    P.forEach((o, i) => o.r.setAttribute("class", "o" + (i === 0 && da ? " lay" : i === 1 && da && !xong ? " chay" : i === 2 && xong ? " nhan" : "")));
+    hinh.querySelectorAll(".tin").forEach((d, i) => d.classList.toggle("bat", i ? xong : da));
+    const pha = !hong ? "yen" : xong ? "xong" : da ? "tim" : "am";
+    if (pha === tu) return; tu = pha;
+    ket.className = "ket" + (pha === "am" ? " xau" : "");
+    ket.replaceChildren(the("b", "", { yen: "Hệ thống khoẻ.", am: "Khách đã gặp lỗi, chưa ai biết.", tim: `Giây ${bao}: báo động.`, xong: `Giây ${tin}: có kết luận.` }[pha]),
+      { yen: " Yêu cầu chạy qua cả ba dịch vụ.", am: " Luật SLO đang đo tốc độ lỗi.", tim: " Agent đọc log, số đo và trace của từng dịch vụ.", xong: ` Người trực nhận tin: ${kl}. Đúng nguyên nhân, tốn ${so(usd, 4)} USD.` }[pha]);
+    nut.textContent = hong ? "Khôi phục" : "Gây sự cố";
   }
 
-  // Mét sang điểm ảnh. Máy tính: xe chạy sang phải. Điện thoại: xe chạy lên trên.
-  function thuoc() {
-    const xa = 62, ngang = 27;
-    const m = doc ? Math.min(cao / xa, rong / ngang) : Math.min(rong / xa, cao / ngang);
-    return doc
-      ? { m, p: (x, y) => [rong / 2 - y * m, cao - 3.2 * m - x * m] }
-      : { m, p: (x, y) => [Math.max(3.2 * m, (rong - xa * m) / 2) + x * m, cao / 2 - y * m] };
+  function datKinh() {
+    const [, , bao, tin, , goc] = SU_CO[+chon.value];
+    if (t < bao) return kim.setAttribute("visibility", "hidden");
+    // lần lượt ghé Gateway, Payment, Dependency rồi dừng ở nơi hỏng
+    const p = Math.min(1, (t - bao) / (tin - bao)), diem = [1, 2, 3, goc + 1], v = p * 3.4, i = Math.min(2, Math.floor(v)), f = Math.min(1, Math.max(0, (v - i - .45) / .55)), e = v >= 3 ? 1 : f * f * (3 - 2 * f);
+    const a = O[diem[i]], b = O[diem[i + 1]];
+    kim.setAttribute("visibility", "visible");
+    kim.setAttribute("transform", `translate(${a.cx + (b.cx - a.cx) * e} ${a.y + a.h + (W < 640 ? 18 : 26)})`);
   }
-  function xe(p, m, x, y, to, vien) {
-    const [a, b] = p(x, y), d = 4.4 * m, r = 1.8 * m, w = doc ? r : d, h = doc ? d : r;
-    g.beginPath(); g.roundRect(a - w / 2, b - h / 2, w, h, Math.min(w, h) * .28);
-    if (to) { g.fillStyle = to; g.fill(); }
-    if (vien) { g.strokeStyle = vien; g.lineWidth = 1.75; g.stroke(); }
-  }
-  const noi = (a, b, f) => a.map(([id, x, y]) => {
-    const n = b.find((q) => q[0] === id);
-    return n ? [id, x + (n[1] - x) * f, y + (n[2] - y) * f] : [id, x, y];
-  });
 
-  function khung() {
-    const { m, p } = thuoc(), n = D.truth.length, i = Math.floor(t) % n, j = Math.min(i + 1, n - 1), f = t % 1;
-    const that = noi(D.truth[i], D.truth[j], f), tr = D.tracks[kieu()][+lech.value], doan = noi(tr[i], tr[j], f);
-    const mau = hai() ? NGHE : BANG_LANG;
-    g.clearRect(0, 0, rong, cao);
-
-    g.strokeStyle = "#3B2070"; g.lineWidth = 1.5;
-    for (let k = -4; k < 4; k++) {
-      const y = (k + .5) * 3.5, [a, b] = p(-60, y), [c, d] = p(160, y);
-      g.setLineDash(k === -4 || k === 3 ? [] : [14, 12]);
-      g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke();
+  function datCham(dt) {
+    const [, , , , , goc, tile] = SU_CO[+chon.value], tuX = O[0].x + O[0].w, den = O[3].x, v = CHAY * Math.min(1, W / 1100) * dt;
+    dem -= dt;
+    if (dem <= 0) { const c = cham.find((c) => c.s < 0); if (c) { c.s = 0; c.x = tuX; c.hong = false; c.c.setAttribute("visibility", "visible"); } dem = .3; }
+    for (const c of cham) {
+      if (c.s < 0) continue;
+      if (c.s === 0) {
+        c.x += v;
+        const cua = O[goc + 1].x;
+        if (t >= 0 && !c.qua && c.x >= cua - 4 && c.x < cua + v + 8) { if (Math.random() < tile) { c.s = 1; c.hong = true; } else c.qua = true; }
+        if (c.x >= den - 4 && c.s === 0) c.s = 1;
+      } else c.x -= v;
+      if (c.s === 1 && c.x <= tuX) { c.s = -1; c.qua = false; c.c.setAttribute("visibility", "hidden"); continue; }
+      c.c.setAttribute("cx", c.x); c.c.setAttribute("cy", O[0].cy + (c.s ? 9 : -9)); c.c.setAttribute("class", c.hong ? "loi" : c.s ? "ve" : "");
     }
-    g.setLineDash([]);
-
-    // Vùng nhìn thật của camera; lệch dương là quay sang trái
-    const dich = D.yaws[+lech.value];
-    goc += (dich - goc) * (chay ? .15 : 1);
-    const nua = Math.atan(960 / 2000), q = goc * 8 * Math.PI / 180;
-    g.beginPath(); g.moveTo(...p(1.5, 0));
-    for (let k = -8; k <= 8; k++) { const a = q + nua * k / 8; g.lineTo(...p(1.5 + 160 * Math.cos(a), 160 * Math.sin(a))); }
-    g.closePath(); g.fillStyle = hai() ? "rgba(240,178,62,.10)" : "rgba(167,127,234,.16)"; g.fill();
-
-    for (const [, x, y] of doan) {
-      let gan = null, kc = 4;
-      for (const [, u, v] of that) { const e = Math.hypot(u - x, v - y); if (e < kc) { kc = e; gan = [u, v]; } }
-      xe(p, m, x, y, mau);
-      if (gan) {
-        const [a, b] = p(...gan), [c, d] = p(gan[0] + (x - gan[0]) * 5, gan[1] + (y - gan[1]) * 5);
-        g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.lineCap = "round";
-        g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke();
-      }
-    }
-    for (const [, x, y] of that) xe(p, m, x, y, null, "#fff");
-    xe(p, m, 0, 0, "#fff");
   }
 
-  function vong(luc) {
-    if (!chay || !thay) return;
-    if (luc - truoc >= 32) {
-      t += Math.min(luc - truoc, 100) / 1000 / D.dt; truoc = luc;
-      if (t >= D.truth.length - 1) t = 0;
-      khung();
-    }
-    requestAnimationFrame(vong);
+  let truoc = 0, chayCho = tinh ? 1e9 : 3;
+  function nhip(luc) {
+    requestAnimationFrame(nhip);
+    const dt = Math.min(.2, (luc - truoc) / 1000); truoc = luc;
+    if (!thay || document.hidden || dt <= 0) return;
+    if (!chamTay && t < 0 && (chayCho -= dt) <= 0) gay(); // tự diễn một lần cho người mới vào
+    if (t >= 0 && t < 130) { t += dt * NHANH; ap(); datDau(); }
+    datKinh(); if (!tinh) datCham(dt);
   }
-  const tiep = () => { if (chay && thay) { truoc = performance.now(); requestAnimationFrame(vong); } };
-  const nhan = () => { dung.textContent = chay ? "Tạm dừng" : "Chạy"; };
-
-  lech.addEventListener("input", doi);
-  tuSua.addEventListener("click", () => {
-    const b = tuSua.getAttribute("aria-pressed") !== "true";
-    tuSua.setAttribute("aria-pressed", b);
-    tuSua.textContent = b ? "Tắt tự hiệu chỉnh" : "Bật tự hiệu chỉnh";
-    doi();
-  });
-  dung.addEventListener("click", () => { chay = !chay; nhan(); tiep(); });
-  new IntersectionObserver(([e]) => { const cu = thay; thay = e.isIntersecting; if (thay && !cu) tiep(); }).observe(canh);
-  new ResizeObserver(co).observe(canh);
-  nhan(); co(); doi(); tiep();
+  function gay() { t = 0; tu = ""; ap(); }
+  function thoi() { t = -1; tu = ""; ap(); datDau(); datKinh(); }
+  nut.addEventListener("click", () => { chamTay = true; if (t >= 0) thoi(); else if (tinh) { t = SU_CO[+chon.value][3]; ap(); datDau(); datKinh(); } else gay(); });
+  chon.addEventListener("change", () => { chamTay = true; thoi(); dungDai(); if (!tinh) gay(); });
+  new IntersectionObserver((e) => { thay = e[0].isIntersecting; }).observe(canh);
+  new ResizeObserver(() => { if (canh.clientWidth !== W) { tu = ""; dungCanh(); dungDai(); } }).observe(canh);
+  dungCanh(); dungDai(); requestAnimationFrame(nhip);
 })();
 
 /* ---------- MAPHub: bốn bước ---------- */
@@ -167,46 +174,6 @@ const [THAN, HOA_CA, BANG_LANG, NGHE] = ["#24104A", "#D3C0F6", "#A77FEA", "#F0B2
       if (d) { e.preventDefault(); chon(nut[(i + d + nut.length) % nut.length], true); }
     });
   });
-})();
-
-/* ---------- Sentinel: dòng thời gian đúng tỉ lệ (lượt demo1126) ---------- */
-(() => {
-  const SU_CO = [
-    ["Dịch vụ phụ thuộc trả lỗi 503", "dịch vụ phụ thuộc trả về lỗi", 24, 98, .0112],
-    ["Dịch vụ phụ thuộc trả lời chậm", "dịch vụ phụ thuộc phản hồi chậm", 24, 97, .0093],
-    ["Dịch vụ phụ thuộc chết hẳn", "không kết nối được dịch vụ phụ thuộc", 23, 99, .0094],
-    ["Dịch vụ thanh toán chết hẳn", "không kết nối được dịch vụ thanh toán", 23, 99, .0092],
-    ["Dịch vụ thanh toán bị treo", "dịch vụ thanh toán bị treo", 28, 107, .0100],
-    ["Dữ liệu trả về sai định dạng", "dịch vụ phụ thuộc trả dữ liệu hỏng", 25, 105, .0102],
-    ["Lỗi lúc có lúc không", "dịch vụ phụ thuộc trả về lỗi", 36, 115, .0094],
-    ["Dịch vụ thanh toán hết bộ nhớ", "dịch vụ thanh toán hết bộ nhớ", 25, 108, .0099],
-    ["Hết kết nối tới cơ sở dữ liệu", "dịch vụ thanh toán cạn kết nối cơ sở dữ liệu", 32, 110, .0095],
-    ["Bản triển khai mới bị lỗi", "bản triển khai lỗi ở cổng vào", 21, 97, .0096],
-  ];
-  const chon = $("#kich-ban"), hop = $("#duong");
-  SU_CO.forEach(([ten], i) => chon.append(new Option(ten, i)));
-  function dung() {
-    const [, nn, bao, the_, usd] = SU_CO[+chon.value], W = Math.max(300, hop.clientWidth), hep = W < 560, H = 132, X = (s) => 8 + s / 120 * (W - 16), y = 62;
-    const cho = hep ? { x: X(the_), "text-anchor": "end" } : { x: X(bao) + 40 };
-    const s = ve("svg", { viewBox: `0 0 ${W} ${H}` });
-    s.append(ve("rect", { x: X(0), y: y - 7, width: X(bao) - X(0) - 1, height: 14, rx: 4, fill: NGHE }));
-    s.append(ve("rect", { x: X(bao) + 1, y: y - 7, width: X(the_) - X(bao) - 2, height: 14, rx: 4, fill: BANG_LANG }));
-    for (const g of hep ? [0, 60, 120] : [0, 30, 60, 90, 120]) {
-      s.append(ve("line", { x1: X(g), x2: X(g), y1: y + 16, y2: y + 22, stroke: HOA_CA }));
-      s.append(ve("text", { x: X(g), y: y + 42, class: "nhat", "text-anchor": g ? (g === 120 ? "end" : "middle") : "start" }, g + " giây"));
-    }
-    s.append(ve("text", { x: X(0), y: y - 38 }, hep ? "Chưa ai biết" : "Lỗi xảy ra, chưa ai biết"));
-    s.append(ve("text", { x: X(0), y: y - 18, class: "nhat" }, `${bao} giây`));
-    s.append(ve("text", { ...cho, y: y - 38 }, hep ? "Agent điều tra" : "Báo động, agent vào điều tra"));
-    s.append(ve("text", { ...cho, y: y - 18, class: "nhat" }, `${the_ - bao} giây`));
-    s.append(ve("circle", { cx: X(the_), cy: y, r: 9, fill: "#fff" }));
-    hop.replaceChildren(s);
-    hop.setAttribute("aria-label", `Báo động sau ${bao} giây, tin nhắn tới người trực sau ${the_} giây`);
-    $("#su-co-loi").textContent = `Sau ${the_} giây, người trực nhận tin nhắn trên Microsoft Teams: ${nn}. Đúng nguyên nhân. Cuộc điều tra tốn ${so(usd, 4)} USD.`;
-  }
-  chon.addEventListener("change", dung);
-  new ResizeObserver(dung).observe(hop.parentElement);
-  dung();
 })();
 
 /* ---------- Biểu đồ ---------- */
