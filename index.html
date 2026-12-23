@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguyễn Minh Đức, kỹ sư AI</title>
+<meta name="description" content="Các dự án AI của Nguyễn Minh Đức: MAPHub, Sentinel, Real2Sim Studio và bốn phép thử về RAG, OCR, hợp nhất cảm biến.">
+<meta name="theme-color" content="#24104A">
+<link rel="canonical" href="https://minhduckx2004.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:url" content="https://minhduckx2004.github.io/">
+<meta property="og:title" content="Nguyễn Minh Đức, kỹ sư AI">
+<meta property="og:description" content="Tôi làm hệ thống AI, rồi đo xem nó sai ở đâu.">
+<meta property="og:image" content="https://minhduckx2004.github.io/anh/xem-truoc.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%235A2A9E'/><rect x='7' y='11' width='18' height='10' rx='3' fill='none' stroke='%23D9C8F7' stroke-width='2.5'/><path d='M16 16l7-9' stroke='%23F0B23E' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..130,400..800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap&subset=vietnamese">
+<link rel="stylesheet" href="trang.css">
+</head>
+<body>
+<a class="nhay" href="#noi-dung">Đến phần nội dung</a>
+
+<header class="dau">
+  <nav class="khung thanh" aria-label="Các phần của trang">
+    <a class="ten" href="#dau-trang">Nguyễn Minh Đức</a>
+    <ul>
+      <li><a href="#maphub">MAPHub</a></li>
+      <li><a href="#sentinel">Sentinel</a></li>
+      <li><a href="#p087">P-087</a></li>
+      <li><a href="#vinai">Bài VinUni</a></li>
+      <li><a href="#toi">Về tôi</a></li>
+    </ul>
+  </nav>
+  <div class="khung mo" id="dau-trang">
+    <h1>Tôi làm hệ thống AI, rồi đo xem nó sai ở đâu</h1>
+    <p>Một camera lắp lệch chưa tới nửa độ cũng đủ làm xe tự lái nhìn sai chỗ. Kéo thanh bên dưới để tự thử.</p>
+  </div>
+
+  <section class="mo-phong" aria-label="Mô phỏng camera lệch">
+    <canvas id="canh" role="img" aria-label="Cảnh nhìn từ trên xuống: các xe thật và vị trí mà hệ thống đoán"></canvas>
+    <div class="khung bang">
+      <div class="can">
+        <label for="lech">Camera lệch <output id="lech-so" for="lech">0°</output></label>
+        <input id="lech" type="range" min="0" max="8" step="1" value="0">
+        <div class="vach" aria-hidden="true" id="vach"></div>
+      </div>
+      <p class="ket" id="ket" aria-live="polite"></p>
+      <div class="nut">
+        <button type="button" id="tu-sua" aria-pressed="false">Bật tự hiệu chỉnh</button>
+        <button type="button" id="dung" class="phu">Tạm dừng</button>
+      </div>
+    </div>
+    <p class="khung chu-thich">Khung viền là xe thật, khối màu là chỗ hệ thống đoán; khung trống là xe bị mất dấu. Vạch nối là sai số, vẽ dài gấp 5 lần; góc camera vẽ gấp 8 lần. Đây là một cảnh mô phỏng 15 giây, còn con số là trung bình của 30 cảnh. <a href="#fusetrack">Xem cách đo</a></p>
+  </section>
+</header>
+
+<main id="noi-dung">
+
+<section id="maphub" class="maphub">
+  <div class="khung">
+    <div class="mo-dau">
+      <h2>MAPHub</h2>
+      <p class="lon">Phần mềm soạn đề Toán cho giáo viên. Chụp một đề cũ, lấy ra từng câu hỏi, rồi xuất đề mới sang Word với công thức sửa được.</p>
+    </div>
+    <div class="cua-so">
+      <div class="buoc" role="tablist" aria-label="Một đề đi qua MAPHub">
+        <button role="tab" id="b1" aria-controls="hinh" aria-selected="true" data-anh="maphub-nhap-de" data-alt="Màn hình nhập đề: ảnh gốc bên trái, câu hỏi đã tách bên phải">Tách câu từ ảnh, PDF, Word</button>
+        <button role="tab" id="b2" aria-controls="hinh" aria-selected="false" tabindex="-1" data-anh="maphub-ngan-hang" data-alt="Ngân hàng câu hỏi có lọc theo chương, dạng và mức độ">Cất vào ngân hàng</button>
+        <button role="tab" id="b3" aria-controls="hinh" aria-selected="false" tabindex="-1" data-anh="maphub-xuong" data-alt="Xưởng tạo đề với bản xem trước trang đề">Soạn đề, trộn mã</button>
+        <button role="tab" id="b4" aria-controls="hinh" aria-selected="false" tabindex="-1" data-anh="maphub-word" data-alt="Trang đề mã 101 mở trong Word">Xuất ra Word</button>
+      </div>
+      <div class="hinh" id="hinh" role="tabpanel" aria-labelledby="b1"><img id="anh-maphub" src="anh/maphub-nhap-de.webp" width="1600" height="1000" alt="Màn hình nhập đề: ảnh gốc bên trái, câu hỏi đã tách bên phải"></div>
+    </div>
+    <div class="ba-cot">
+      <div><h3>Điểm khó nhất</h3><p>Công thức phải là công thức thật. MAPHub điều khiển Word và MathType chạy ngầm để chuyển từng công thức, nên giáo viên bấm đúp là sửa được ngay.</p></div>
+      <div><h3>AI có hạn mức</h3><p>Mỗi lần gọi AI đều được tính tiền theo lượng dùng thật. Chạm ngân sách đã đặt thì ứng dụng tự ngừng gọi. Dữ liệu nằm trên máy của giáo viên.</p></div>
+      <div><h3>Đang ở đâu</h3><p>Tôi làm một mình, hiện là bản 1.0.20 cài được trên Windows. Phần máy chủ có 1.288 bài kiểm thử tự động, phủ 88,8% mã.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="sentinel" class="sentinel">
+  <div class="khung">
+    <div class="mo-dau">
+      <h2>Sentinel</h2>
+      <p class="lon">Khi hệ thống thanh toán gặp sự cố, một đội agent AI tự đọc log, số đo và lịch sử triển khai, rồi nhắn cho người trực nguyên nhân kèm bằng chứng.</p>
+    </div>
+
+    <div class="su-co">
+      <label for="kich-ban">Chọn một sự cố trong lần chạy thật ngày 26/11/2026</label>
+      <select id="kich-ban"></select>
+      <div class="duong" id="duong" role="img"></div>
+      <p id="su-co-loi" aria-live="polite"></p>
+    </div>
+
+    <div class="hai-ben">
+      <figure>
+        <video controls preload="none" poster="anh/sentinel-ket-qua.webp" width="1920" height="1080">
+          <source src="video/sentinel-demo.mp4" type="video/mp4">
+        </video>
+        <figcaption>Demo 4 phút 15 giây, từ lúc gây lỗi đến lúc có tin nhắn cho người trực. Bản quay này chạy bằng bộ luật cố định để không tốn phí; các con số ở trên và bên cạnh là lần chạy với Claude.</figcaption>
+      </figure>
+      <div class="chu">
+        <h3>Vì sao tin được kết luận</h3>
+        <p>Agent chỉ có quyền đọc và chạy trong hộp không có mạng. Mọi lần đọc dữ liệu đi qua một cổng kiểm soát có che thông tin cá nhân và ghi nhật ký có chữ ký. Con người vẫn là người quyết định sửa gì.</p>
+        <h3>Kết quả đo</h3>
+        <p>Cả 10 sự cố đều được chỉ đúng nguyên nhân ngay ở hạng 1. Hai tình huống bình thường không bị báo nhầm. Mỗi cuộc điều tra tốn khoảng 0,01 USD.</p>
+        <h3>Giới hạn</h3>
+        <p>Đây là lab trên một máy với dữ liệu thanh toán giả, và mỗi sự cố chỉ có một nguyên nhân. Sự cố ngoài đời thường rối hơn thế.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="p087" class="p087">
+  <div class="khung">
+    <div class="mo-dau">
+      <h2>P-087, Real2Sim Studio</h2>
+      <p class="lon">Quay video một nhà kho, nhận về cảnh 3D mà robot có thể tập chạy bên trong. Đây là bài nhóm trong chương trình VinUni AI20K.</p>
+    </div>
+    <ol class="chuoi" aria-label="Các bước từ video đến mô phỏng">
+      <li><b>Video nhà kho</b><span>Kiểm chất lượng, tách khung hình</span></li>
+      <li><b>Dựng cảnh 3D</b><span>COLMAP, Gaussian splatting</span></li>
+      <li class="cua-toi"><b>Tách từng vật</b><span>SAM2, bản mô tả cảnh</span></li>
+      <li class="cua-toi"><b>Vùng va chạm</b><span>Tạo, sửa và kiểm hình va chạm</span></li>
+      <li class="cua-toi"><b>Kiểm và phát hành</b><span>Báo cáo gắn với đúng bản cảnh</span></li>
+      <li><b>Isaac Sim</b><span>Chưa nối xong</span></li>
+    </ol>
+    <p class="ghi">Các ô tím đậm là nơi tôi góp nhiều nhất. Phần lớn mã của cả dự án do đồng đội viết; tôi có khoảng 20 commit.</p>
+    <div class="phan-toi">
+      <h3>Việc tôi đã làm</h3>
+      <ul>
+        <li><b>Chạy được trên laptop.</b> Trước đó Studio chạy trên Linux hoặc qua Docker. Tôi sửa để nó chạy thẳng trên Windows và bước tách vật vừa với GPU 4 GB. Thử với 273 khung hình của một lối đi trong kho, máy ra được 59 vật có vùng va chạm.</li>
+        <li><b>Đo xem cảnh dựng đúng đến đâu.</b> Trên quãng đường 80 m, vị trí camera sai 0,24 m (RMSE) so với dữ liệu chuẩn. Tỉ lệ mét do máy tự đoán còn sai 9,6%, nên vẫn cần người xác nhận.</li>
+        <li><b>Sửa vùng va chạm ngay trên giao diện.</b> Mỗi lần sửa được kiểm lại và lưu thành một phiên bản mới của cảnh.</li>
+        <li><b>Đo loại lỗi nguy hiểm nhất.</b> Bộ đánh giá đường đi có riêng một chỉ số cho trường hợp máy báo đường trống trong khi thật ra bị chắn.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="vinai" class="vinai">
+  <div class="khung">
+    <div class="mo-dau">
+      <h2>Bốn câu hỏi, bốn phép đo</h2>
+      <p class="lon">Ba bài đầu bắt nguồn từ lab của chương trình VinUni AI20K, được tôi viết lại thành thí nghiệm riêng. Bài cuối là dự án cá nhân.</p>
+    </div>
+
+    <article id="fusetrack" class="phep">
+      <div class="loi">
+        <h3>Camera lệch bao nhiêu thì hợp nhất cảm biến thành có hại?</h3>
+        <p class="dap">Khoảng 0,3 độ.</p>
+        <p>Ghép camera với LiDAR giúp định vị xe chính xác hơn, cho đến khi camera lắp lệch. Tệ nhất là lệch vừa phải: đủ để kéo sai kết quả, chưa đủ để bộ lọc nhận ra mà loại bỏ. Bản tự hiệu chỉnh giữ sai số quanh 0,15 m ở mọi góc đã thử.</p>
+        <p class="luu">Đây là kết quả mô phỏng. Trên dữ liệu đường thật, phần tự hiệu chỉnh kém hơn.</p>
+      </div>
+      <figure class="ve" id="ve-fuse"><figcaption>Sai số vị trí theo góc lệch của camera, mét</figcaption></figure>
+    </article>
+
+    <article id="ragwatch" class="phep">
+      <div class="loi">
+        <h3>Dữ liệu hỏng thì trợ lý tra cứu tệ đi bao nhiêu?</h3>
+        <p class="dap">Mất tới 28 điểm phần trăm, và bộ kiểm thông thường không báo gì.</p>
+        <p>Tôi cố ý làm hỏng 30% số dòng của kho bài báo khoa học, mỗi lần một kiểu, rồi đo khả năng tìm đúng bài. Ba kiểu hỏng nặng nhất mà kiểm tra cơ bản bỏ sót là mất bản ghi, ghép nhầm tóm tắt và tóm tắt bị cắt cụt.</p>
+        <p class="luu">Bộ kiểm đầy đủ tôi viết bắt được cả tám kiểu ở mức hỏng này.</p>
+      </div>
+      <figure class="ve" id="ve-rag"><figcaption>Tỉ lệ tìm đúng bài khi 30% số dòng bị hỏng. Dữ liệu sạch đạt 94,6%</figcaption></figure>
+    </article>
+
+    <article id="ragaudit" class="phep">
+      <div class="loi">
+        <h3>Thước đo có nhận ra câu trả lời sai không?</h3>
+        <p class="dap">Thước đo tôi viết trong lab để lọt cả 26 câu.</p>
+        <p>Tôi lấy câu trả lời đúng, đổi một con số hoặc bỏ một chữ “không”, rồi chấm lại. Đếm từ trùng nhau và so độ giống về nghĩa đều không thấy gì. Đối chiếu từng con số với tài liệu gốc thì bắt được hơn một nửa.</p>
+        <p class="luu">Câu bị đảo nghĩa vẫn khó: chỉ bắt được 5 trên 15.</p>
+      </div>
+      <figure class="ve" id="ve-audit"><figcaption>26 câu bị sửa số hoặc đảo nghĩa: mỗi ô là một câu</figcaption></figure>
+    </article>
+
+    <article id="detoan" class="phep">
+      <div class="loi">
+        <h3>Làm sao tách một trang đề Toán thành từng câu?</h3>
+        <p class="dap">Để AI chép chữ, còn việc tách câu giao cho mã thường.</p>
+        <p>AI đọc trang đề thành từng khối chữ, công thức, bảng. Phần ghép thành câu, phương án và đáp án là chương trình thông thường, nên chạy lại không tốn tiền và kiểm thử được.</p>
+        <p class="luu">Tôi sửa bộ tách câu dựa trên chính 15 trang này, nên đề mới có thể cho kết quả thấp hơn.</p>
+      </div>
+      <div class="ve bang-so">
+        <table>
+          <caption>Trên 15 trang đề thật</caption>
+          <thead><tr><th scope="col">Tiêu chí</th><th scope="col">Bản đầu</th><th scope="col">Bản này</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tìm thấy câu hỏi</th><td>53/53</td><td>53/53</td></tr>
+            <tr><th scope="row">Đúng trang bắt đầu</th><td class="sai">43/53</td><td>53/53</td></tr>
+            <tr><th scope="row">Trắc nghiệm đủ A đến D</th><td class="sai">16/34</td><td>34/34</td></tr>
+            <tr><th scope="row">Đúng/sai đủ bốn ý</th><td class="sai">0/8</td><td>8/8</td></tr>
+            <tr><th scope="row">Câu thừa do đọc nhầm</th><td class="sai">7</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <div class="lab">
+      <h3>Các lab khác ở VinUni AI20K</h3>
+      <p>Đề bài và khung chương trình là của khóa học, tôi viết phần lõi.</p>
+      <dl>
+        <div><dt>Theo dõi xe bằng LiDAR và camera</dt><dd>Bốn mô-đun của bộ lọc Kalman. Sai số trên dữ liệu đường thật giảm từ 0,150 m còn 0,136 m.</dd></div>
+        <div><dt>Kiểm thử lái xe vòng kín</dt><dd>So năm bộ điều khiển trên ba lần chạy độc lập.</dd></div>
+        <div><dt>Mạng nơ-ron dự đoán loại rừng</dt><dd>Điểm F1 trung bình trên tập kiểm tra tăng từ 0,862 lên 0,881.</dd></div>
+        <div><dt>Ước lượng sự kiện hiếm</dt><dd>Lấy mẫu có trọng số. Ba lần chạy còn lệch nhau khoảng 4 lần, tức là chưa đủ tin.</dd></div>
+        <div><dt>Hàng rào an toàn cho chatbot</dt><dd>Trong 5 câu tấn công thử, số lần lộ thông tin giảm từ 4 xuống 0.</dd></div>
+        <div><dt>Agent điều tra khiếu nại</dt><dd>Các agent gọi công cụ và trao đổi với nhau qua MCP.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="toi" class="cuoi">
+  <div class="khung">
+    <h2>Về tôi</h2>
+    <div class="hai-ben">
+      <div class="chu">
+        <p class="lon">Tôi là Nguyễn Minh Đức. Tôi thích phần việc sau khi mô hình đã chạy: tìm chỗ nó sai mà không ai báo, rồi viết ra con số để người khác kiểm lại được.</p>
+        <p>Tôi dùng trợ lý AI để viết mã và viết kiểm thử. Việc của tôi là chọn bài toán, quyết định đo cái gì và chịu trách nhiệm về kết quả. Kết quả xấu cũng được ghi lại như kết quả tốt.</p>
+      </div>
+      <dl class="nghe">
+        <div><dt>LLM và RAG</dt><dd>Agent, MCP, tìm kiếm ngữ nghĩa, đánh giá câu trả lời</dd></div>
+        <div><dt>Thị giác và robot</dt><dd>Hợp nhất cảm biến, lọc Kalman, dựng cảnh 3D, SAM2</dd></div>
+        <div><dt>Sản phẩm</dt><dd>Python, FastAPI, TypeScript, React, SQLite, đóng gói cho Windows</dd></div>
+        <div><dt>Vận hành</dt><dd>Docker, Kubernetes, Prometheus, Grafana, cảnh báo theo SLO</dd></div>
+      </dl>
+    </div>
+    <ul class="lien-he" id="lien-he" hidden></ul>
+  </div>
+</footer>
+
+<div class="mach" id="mach" role="status" hidden></div>
+<script>
+// Điền để hiện phần liên hệ ở cuối trang. Để trống thì mục đó không hiện.
+window.LIEN_HE = { email: "", github: "https://github.com/minhduckx2004", linkedin: "", cv: "" };
+</script>
+<script src="du-lieu/mo-phong.js"></script>
+<script src="trang.js"></script>
+</body>
+</html>
